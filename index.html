@@ -1,0 +1,327 @@
+\<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kaspi Калькулятор Pro</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        kaspi: '#E01818', // Фирменный красный Kaspi
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.5s ease-out forwards',
+                        'slide-up': 'slideUp 0.6s ease-out forwards'
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { opacity: '0', transform: 'translateY(20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { background-color: #f8f9fa; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        /* Стили для карточек и инпутов */
+        .glass-card { background: #ffffff; border-radius: 16px; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05); border: 1px solid rgba(0,0,0,0.02); }
+        .input-field { width: 100%; padding: 0.875rem 1rem; border: 1px solid #e5e7eb; border-radius: 10px; background-color: #f9fafb; transition: all 0.2s; font-size: 1rem; outline: none; }
+        .input-field:focus { border-color: #E01818; background-color: #fff; box-shadow: 0 0 0 4px rgba(224, 24, 24, 0.1); }
+        .label-text { font-size: 0.875rem; font-weight: 600; color: #4b5563; margin-bottom: 0.5rem; display: block; }
+    </style>
+
+    <link rel="manifest" href='data:application/manifest+json,{"name":"Kaspi Calc Pro","short_name":"KasCalc","start_url":".","display":"standalone","background_color":"#f8f9fa","theme_color":"#E01818","icons":[{"src":"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiB2aWV3Qm94PSIwIDAgNTEyIDUxMiI+PHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIGZpbGw9IiNFMDE4MTgiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZmlsbD0id2hpdGUiIGZvbnQtc2l6ZT0iMjAwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkeT0iLjNlbSI+SzwvdGV4dD48L3N2Zz4=","sizes":"512x512","type":"image/svg+xml"}]}'>
+</head>
+<body class="text-gray-800 antialiased min-h-screen p-4 md:p-8">
+
+    <div class="max-w-5xl mx-auto opacity-0 animate-slide-up">
+        
+        <header class="flex justify-between items-center mb-8">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900 flex items-center gap-2">
+                    <span class="bg-kaspi text-white px-3 py-1 rounded-lg text-2xl">K</span>
+                    Калькулятор Прибыли
+                </h1>
+                <p class="text-gray-500 mt-1">BI-аналитика для продаж на маркетплейсе</p>
+            </div>
+            <button onclick="downloadPDF()" class="hidden sm:flex items-center gap-2 text-kaspi font-medium bg-red-50 px-4 py-2 rounded-lg hover:bg-red-100 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                PDF Отчет
+            </button>
+        </header><div class="grid grid-cols-1 lg:grid-cols-12 gap-6" id="report-content">
+            
+            <div class="lg:col-span-5 space-y-4">
+                <div class="glass-card p-6">
+                    <h2 class="text-xl font-bold mb-5 border-b pb-2">Данные товара</h2>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="label-text">Цена продажи на Kaspi (₸)</label>
+                            <input type="number" id="price" class="input-field" placeholder="Например: 15000" oninput="calculate()">
+                        </div>
+                        
+                        <div>
+                            <label class="label-text">Закупочная стоимость (₸)</label>
+                            <input type="number" id="cost" class="input-field" placeholder="Например: 5000" oninput="calculate()">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="label-text">Комиссия Kaspi (%)</label>
+                                <input type="number" id="commission" class="input-field" placeholder="10" value="10" oninput="calculate()">
+                            </div>
+                            <div>
+                                <label class="label-text">Налог (%)</label>
+                                <input type="number" id="tax" class="input-field bg-gray-100" value="3" readonly title="Фиксированный налог 3%">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="label-text">Логистика / Прочие расходы (₸)</label>
+                            <input type="number" id="logistics" class="input-field" placeholder="Например: 1000" value="0" oninput="calculate()">
+                        </div>
+                    </div>
+
+                    <button onclick="saveToHistory()" class="mt-6 w-full bg-kaspi text-white font-bold py-3 rounded-xl hover:bg-red-700 transition shadow-lg shadow-red-500/30">
+                        Сохранить в историю
+                    </button>
+                </div>
+            </div>
+
+            <div class="lg:col-span-7 space-y-6">
+                <div class="glass-card p-8 text-center relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-kaspi to-red-400"></div>
+                    <p class="text-gray-500 font-medium mb-1">Чистая прибыль с 1 единицы</p>
+                    <div id="netProfit" class="text-5xl font-black text-gray-300 my-2 transition-colors duration-300">0 ₸</div>
+                    
+                    <div class="flex justify-center gap-8 mt-6 pt-6 border-t border-gray-100">
+                        <div>
+                            <p class="text-sm text-gray-500">Маржинальность</p>
+                            <p id="margin" class="text-xl font-bold text-gray-800">0%</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Сумма налога (3%)</p>
+                            <p id="taxAmount" class="text-xl font-bold text-gray-800">0 ₸</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Сумма комиссии</p>
+                            <p id="commissionAmount" class="text-xl font-bold text-gray-800">0 ₸</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card p-6 flex flex-col items-center">
+                    <h3 class="text-lg font-bold w-full text-left mb-4">Структура цены</h3>
+                    <div class="relative w-full max-w-[280px] aspect-square">
+                        <canvas id="profitChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div><div class="mt-8 glass-card p-6 opacity-0 animate-fade-in" style="animation-delay: 0.3s;">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold">История расчетов (последние 5)</h2>
+                <button onclick="clearHistory()" class="text-sm text-gray-400 hover:text-red-500 transition">Очистить</button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="text-sm text-gray-500 border-b">
+                            <th class="pb-3 font-medium">Цена</th>
+                            <th class="pb-3 font-medium">Закуп</th>
+                            <th class="pb-3 font-medium">Прибыль</th>
+                            <th class="pb-3 font-medium">Маржа</th>
+                            <th class="pb-3 font-medium text-right">Время</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTable" class="text-sm">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Встроенный Service Worker для кэширования (PWA)
+        const swCode = 
+            const CACHE_NAME = 'kascalc-v1';
+            self.addEventListener('install', (e) => { self.skipWaiting(); });
+            self.addEventListener('activate', (e) => { e.waitUntil(clients.claim()); });
+            self.addEventListener('fetch', (e) => {
+                e.respondWith(caches.match(e.request).then((res) => res || fetch(e.request)));
+            });
+        ;
+        const blob = new Blob([swCode], {type: 'application/javascript'});
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(console.error);
+        }
+    </script>
+
+    <script>
+        let myChart = null;
+
+        // Форматирование валюты
+        const formatMoney = (num) => new Intl.NumberFormat('ru-RU').format(Math.round(num)) + ' ₸';
+
+        // Главная функция расчета
+        function calculate() {
+            const price = parseFloat(document.getElementById('price').value) || 0;
+            const cost = parseFloat(document.getElementById('cost').value) || 0;
+            const commissionPct = parseFloat(document.getElementById('commission').value) || 0;
+            const logistics = parseFloat(document.getElementById('logistics').value) || 0;
+            const taxPct = 3;
+
+            // Расчеты
+            const commissionAmt = price * (commissionPct / 100);
+            const taxAmt = price * (taxPct / 100);
+            const totalExpenses = cost + commissionAmt + taxAmt + logistics;
+            const netProfit = price - totalExpenses;
+            const margin = price > 0 ? ((netProfit / price) * 100).toFixed(1) : 0;
+
+            // Обновление UI: Текст
+            const profitEl = document.getElementById('netProfit');
+            profitEl.textContent = formatMoney(netProfit);
+            
+            // Динамический цвет шрифта для прибыли
+            if (netProfit > 0) {
+                profitEl.className = 'text-5xl font-black text-green-500 my-2 transition-colors duration-300';
+            } else if (netProfit < 0) {
+                profitEl.className = 'text-5xl font-black text-red-500 my-2 transition-colors duration-300';
+            } else {
+                profitEl.className = 'text-5xl font-black text-gray-300 my-2 transition-colors duration-300';
+            }
+
+            document.getElementById('margin').textContent = margin + '%';
+            document.getElementById('taxAmount').textContent = formatMoney(taxAmt);
+            document.getElementById('commissionAmount').textContent = formatMoney(commissionAmt);
+
+            // Обновление UI: График
+            updateChart(cost, commissionAmt, taxAmt, logistics, netProfit);
+        }// Обновление диаграммы Chart.js
+        function updateChart(cost, comm, tax, logist, profit) {
+            const ctx = document.getElementById('profitChart').getContext('2d');
+            
+            // Защита от отрицательной прибыли на круговой диаграмме
+            const displayProfit = Math.max(0, profit); 
+
+            const chartData = [cost, comm, tax, logist, displayProfit];
+            // Если все нули - график пустой серый
+            const isEmpty = chartData.every(v => v === 0);
+
+            if (myChart) myChart.destroy();
+
+            myChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Закуп', 'Комиссия Kaspi', 'Налог (3%)', 'Логистика', 'Чистая прибыль'],
+                    datasets: [{
+                        data: isEmpty ? [1] : chartData,
+                        backgroundColor: isEmpty 
+                            ? ['#e5e7eb'] 
+                            : ['#3b82f6', '#E01818', '#f59e0b', '#6b7280', '#10b981'],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '65%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    if(isEmpty) return ' Нет данных';
+                                    let label = context.label || '';
+                                    if (label) label += ': ';
+                                    label += formatMoney(context.raw);
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- Блок работы с Историей (localStorage) ---
+        
+        function saveToHistory() {
+            const price = parseFloat(document.getElementById('price').value);
+            if (!price) return alert('Введите цену продажи для сохранения!');
+
+            const cost = parseFloat(document.getElementById('cost').value) || 0;
+            const netProfit = document.getElementById('netProfit').textContent;
+            const margin = document.getElementById('margin').textContent;
+            
+            const time = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+
+            const record = { price: formatMoney(price), cost: formatMoney(cost), profit: netProfit, margin, time };
+            
+            let history = JSON.parse(localStorage.getItem('kaspiHistory')) || [];
+            history.unshift(record); // Добавляем в начало
+            if (history.length > 5) history.pop(); // Оставляем только 5
+
+            localStorage.setItem('kaspiHistory', JSON.stringify(history));
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const history = JSON.parse(localStorage.getItem('kaspiHistory')) || [];
+            const tbody = document.getElementById('historyTable');
+            
+            if (history.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-gray-400">История пуста</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = history.map(item => `
+                <tr class="border-b border-gray-50 last:border-0 hover:bg-gray-50 transition">
+                    <td class="py-3 font-medium text-gray-900">${item.price}</td>
+                    <td class="py-3 text-gray-600">${item.cost}</td>
+                    <td class="py-3 font-bold ${item.profit.includes('-') ? 'text-red-500' : 'text-green-500'}">${item.profit}</td><td class="py-3 text-gray-600">${item.margin}</td>
+                    <td class="py-3 text-right text-gray-400 text-xs">${item.time}</td>
+                </tr>
+            `).join('');
+        }
+
+        function clearHistory() {
+            localStorage.removeItem('kaspiHistory');
+            renderHistory();
+        }
+
+        // Генерация PDF отчета
+        function downloadPDF() {
+            const element = document.getElementById('report-content');
+            const opt = {
+                margin:       0.5,
+                filename:     'Kaspi_Report.pdf',
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true },
+                jsPDF:        { unit: 'in', format: 'a4', orientation: 'portrait' }
+            };
+            html2pdf().set(opt).from(element).save();
+        }
+
+        // Инициализация при старте
+        window.onload = () => {
+            calculate();
+            renderHistory();
+        };
+    </script>
+</body>
+</html>
